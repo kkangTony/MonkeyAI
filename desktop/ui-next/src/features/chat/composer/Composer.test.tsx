@@ -1004,6 +1004,7 @@ describe("会话技能 server revision", () => {
     let activeCalls = 0;
     let maxActiveCalls = 0;
     let backendSkills: string[] = [];
+    let finishFirst: (() => void) | undefined;
     stubShell({
       skills,
       sessionCall: (args) => {
@@ -1015,11 +1016,17 @@ describe("会话技能 server revision", () => {
         maxActiveCalls = Math.max(maxActiveCalls, activeCalls);
         // 若并发，第二次会先完成，随后旧调用覆盖后端；只有 invocation
         // 本身串行，最终后端才会保持最后一次用户意图。
-        return new Promise((resolve) => window.setTimeout(() => {
-          backendSkills = next;
-          activeCalls -= 1;
-          resolve({ result: { skills: next, skills_revision: callIndex === 0 ? 3 : 4 } });
-        }, callIndex === 0 ? 30 : 0));
+        return new Promise((resolve) => {
+          const finish = () => {
+            backendSkills = next;
+            activeCalls -= 1;
+            resolve({ result: { skills: next, skills_revision: callIndex === 0 ? 3 : 4 } });
+          };
+          // op1 手动放行:断言时刻 op2 必然仍排队,不再赌两次 click 间的墙钟耗时;
+          // op2 即时落地(模拟"后发的调用先完成"的逆序延迟),串行保证它写在 op1 之后。
+          if (callIndex === 0) finishFirst = finish;
+          else finish();
+        });
       },
     });
     render(<ChatView meta={{ ...META, skills: ["a"], skills_revision: 2 }} />);
@@ -1032,6 +1039,7 @@ describe("会话技能 server revision", () => {
     await userEvent.click(within(menu).getByRole("checkbox", { name: "a" })); // op2(latest): b
     expect(invocations).toEqual([["a", "b"]]);
     expect(within(menu).getByRole("checkbox", { name: "a" }).getAttribute("aria-checked")).toBe("false");
+    await act(async () => finishFirst?.());
     await waitFor(() => expect(invocations).toEqual([["a", "b"], ["b"]]));
     await waitFor(() => expect(backendSkills).toEqual(["b"]));
     expect(maxActiveCalls).toBe(1);

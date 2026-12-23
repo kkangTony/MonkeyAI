@@ -1882,6 +1882,19 @@ impl OhmyDriver {
         self.materialize_skills_or_degrade(&engine_id, id, skills_of_meta(meta))
             .await?;
         operation_guards.release_process();
+        // 毒化 tool call 自愈:引擎重放历史前,把被截断流写进
+        // messages.jsonl 的残缺 tool_use(input 为空串/截断 JSON 片段)归一化,
+        // 悬挂调用补 tool_result,避免 resume 后每轮 400 永久卡死(详见
+        // transcript_heal.rs 背景注释)。引擎在 stdio 子进程中,宿主侧文件
+        // 锁可靠;无脏数据零开销,不阻断恢复。
+        {
+            let heal_dir = self.0.engine_dir.clone();
+            let heal_id = engine_id.clone();
+            let _ = tokio::task::spawn_blocking(move || {
+                crate::driver::transcript_heal::heal_engine_session(&heal_dir, &heal_id)
+            })
+            .await;
+        }
         let result = match self.rpc("session/create", params.clone()).await {
             Ok(r) => r,
             // 壳的模型快照(引擎启动时定格)与引擎 settings 可能口径分叉,

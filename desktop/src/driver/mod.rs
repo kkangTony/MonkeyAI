@@ -17,6 +17,7 @@ mod normalize;
 pub mod ohmy;
 mod session;
 mod subagent;
+mod transcript_heal;
 mod transport;
 
 use std::ops::Deref;

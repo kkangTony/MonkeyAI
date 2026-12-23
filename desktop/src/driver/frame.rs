@@ -159,9 +159,20 @@ pub fn task_error_pending(msg: &str, seq: u64) -> Value {
     build(
         "task-error",
         None,
-        Some(json!({ "error": msg, "terminal": false })),
+        Some(json!({ "error": readable_task_error(msg), "terminal": false })),
         seq,
     )
+}
+
+/// 错误文案可读化:毒化 tool call 触发的 400(历史里 arguments 为残缺 JSON)
+/// 透传的 provider 原始报文换用户可读提示——壳已在 resume 前自愈 transcript,
+/// 下一轮重发即恢复;其余错误原样保留。
+fn readable_task_error(msg: &str) -> String {
+    if msg.contains("arguments must be valid JSON") {
+        "会话历史中存在残缺的工具调用，已自动修复，请重新发送".to_string()
+    } else {
+        msg.to_string()
+    }
 }
 
 /// 用户输入回显(content 为 base64 文本,与云端上行格式一致)。
