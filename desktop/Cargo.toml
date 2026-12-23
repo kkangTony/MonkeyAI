@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 # devtools:release 包保留 WebView 控制台能力(内部分发,非 App Store,
 # 无私有 API 顾虑;线上排障全靠它)。右键菜单已改壳内自绘、不暴露"检查
 # 元素",入口是 UI 侧快捷键 F12 / Ctrl|Cmd+Shift+I → open_devtools 命令
-tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api", "devtools", "unstable"] }
+tauri = { version = "2.12", features = ["tray-icon", "image-png", "macos-private-api", "devtools", "unstable"] }
 getrandom = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -91,7 +91,7 @@ tauri-plugin-single-instance = "2"
 # Windows 桌宠不交给 WebView2 绘制,用 UpdateLayeredWindow 直接提交
 # 预乘 alpha 位图(见 native_pet.rs 头注释,全 Windows 版本共用一套)。
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
   "Wdk_Foundation",
   "Wdk_Storage_FileSystem",
   "Win32_Foundation",
@@ -107,10 +107,6 @@ windows = { version = "0.61", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
-# tauri-runtime-wry 2.11.4 仍依赖 Tao 0.35；固定上游 #1215 修复 Windows
-# 键盘/焦点消息重入死锁。正式运行时接入包含修复的 Tao 后可移除此补丁。
-[patch.crates-io]
-tao = { git = "https://github.com/tauri-apps/tao", rev = "c704261c519c58cfdd0bc2d58ba24e06a0b71c92" }
 
 [profile.release]
 strip = true

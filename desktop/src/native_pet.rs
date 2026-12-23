@@ -157,7 +157,7 @@ fn register_window_class() -> Result<(), String> {
             if RegisterClassExW(&class) == 0 {
                 return Err(format!(
                     "注册桌宠窗口类失败: {}",
-                    windows::core::Error::from_win32()
+                    windows::core::Error::from_thread()
                 ));
             }
             Ok(())

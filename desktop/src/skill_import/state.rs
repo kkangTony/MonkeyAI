@@ -1054,7 +1054,7 @@ impl StateCore {
 
     fn next_revision(&self) -> u64 {
         self.snapshot_clock
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |revision| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |revision| {
                 revision.checked_add(1)
             })
             .expect("技能导入 snapshot revision 溢出")
